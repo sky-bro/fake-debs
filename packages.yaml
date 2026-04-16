@@ -1,0 +1,17 @@
+# Fake deb package definitions
+# Each package needs only a "name". All other fields have defaults.
+#
+# Fields:
+#   name         (required)  Package name
+#   version      (optional)  Package version, default: 1.0
+#   provides     (optional)  Comma-separated list of virtual packages this provides
+#   architecture (optional)  Target architecture, default: all
+#   section      (optional)  Debian section, default: misc
+#   priority     (optional)  Package priority, default: optional
+#   description  (optional)  Short description, default: "Fake package to satisfy dependencies"
+
+packages:
+  - name: fake-opengl
+    version: "1.7.0"
+    provides: libgl1, libegl1, libgles2
+    description: "Fake OpenGL packages to satisfy dependencies"

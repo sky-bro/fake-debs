@@ -1,0 +1,85 @@
+name: Generate Fake Deb Packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      packages_yaml:
+        description: "Custom packages YAML content (overrides packages.yaml)"
+        required: false
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install equivs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y equivs
+
+      - name: Parse packages and generate control files
+        run: |
+          mkdir -p build-output
+
+          python3 << 'PYEOF'
+          import yaml, os
+
+          custom_yaml = os.environ.get('CUSTOM_PACKAGES_YAML', '').strip()
+          if custom_yaml:
+              yaml_content = custom_yaml
+          else:
+              with open('packages.yaml', 'r') as f:
+                  yaml_content = f.read()
+
+          data = yaml.safe_load(yaml_content)
+          packages = data.get('packages', [])
+
+          for i, pkg in enumerate(packages):
+              name = pkg.get('name')
+              if not name:
+                  raise ValueError(f"Package #{i} missing required field 'name'")
+
+              version = pkg.get('version', '1.0')
+              provides = pkg.get('provides', '')
+              architecture = pkg.get('architecture', 'all')
+              section = pkg.get('section', 'misc')
+              priority = pkg.get('priority', 'optional')
+              description = pkg.get('description', 'Fake package to satisfy dependencies')
+
+              control = (
+                  f"Section: {section}\n"
+                  f"Priority: {priority}\n"
+                  f"Standards-Version: 4.5.1\n"
+                  f"\n"
+                  f"Package: {name}\n"
+                  f"Version: {version}\n"
+                  f"Provides: {provides}\n"
+                  f"Architecture: {architecture}\n"
+                  f"Maintainer: Fake Deb Generator <fake-debs@example.com>\n"
+                  f"Description: {description}\n"
+              )
+
+              control_path = os.path.join('build-output', f'{name}.control')
+              with open(control_path, 'w') as f:
+                  f.write(control)
+              print(f"Generated {control_path}")
+          PYEOF
+        env:
+          CUSTOM_PACKAGES_YAML: ${{ github.event.inputs.packages_yaml }}
+
+      - name: Build deb packages
+        run: |
+          cd build-output
+          for control in *.control; do
+            equivs-build "$control"
+          done
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fake-deb-packages
+          path: build-output/*.deb
+          if-no-files-found: error
