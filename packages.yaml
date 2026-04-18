@@ -4,7 +4,9 @@
 # Fields:
 #   name         (required)  Package name
 #   version      (optional)  Package version, default: 1.0
-#   provides     (optional)  Comma-separated list of virtual packages this provides
+#   provides     (optional)  Comma-separated list. Supports version constraints:
+#                           "libfoo, libbar" → all get package version
+#                           "libfoo (>= 1.7), libbar" → fine-grained control
 #   architecture (optional)  Target architecture, default: all
 #   section      (optional)  Debian section, default: misc
 #   priority     (optional)  Package priority, default: optional

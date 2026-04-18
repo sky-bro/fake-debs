@@ -43,11 +43,28 @@ jobs:
                   raise ValueError(f"Package #{i} missing required field 'name'")
 
               version = pkg.get('version', '1.0')
-              provides = pkg.get('provides', '')
               architecture = pkg.get('architecture', 'all')
               section = pkg.get('section', 'misc')
               priority = pkg.get('priority', 'optional')
               description = pkg.get('description', 'Fake package to satisfy dependencies')
+
+              # Build Provides line
+              # Supports two formats:
+              #   "libfoo, libbar"          -> "libfoo (= version), libbar (= version)"
+              #   "libfoo (>= 1.0), libbar" -> "libfoo (>= 1.0), libbar (= version)"
+              provides_raw = pkg.get('provides', '')
+              if provides_raw:
+                  parts = []
+                  for p in provides_raw.split(','):
+                      p = p.strip()
+                      # If already has a version constraint like "libfoo (>= 1.0)"
+                      if '(' in p:
+                          parts.append(p)
+                      else:
+                          parts.append(f'{p} (= {version})')
+                  provides = ', '.join(parts)
+              else:
+                  provides = ''
 
               control = (
                   f"Section: {section}\n"
